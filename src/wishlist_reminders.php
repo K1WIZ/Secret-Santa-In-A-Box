@@ -33,13 +33,24 @@ try {
             continue;
         }
         try {
+            $message = nextReminderMessage($pdo, (int)$participant['pair_id']);
             engagementMail($config, $participant, 'A little Secret Santa wishlist reminder',
-                'Your Secret Santa is waiting for inspiration! Add at least one wish to complete your wishlist and stop these reminders.', '#mine');
+                'Your Secret Santa is waiting for inspiration! Add at least one wish to complete your wishlist and stop these reminders.', '#mine', $message['message']);
+            // Only advance the rotation after delivery succeeds. Save both
+            // records together so the message history and schedule stay aligned.
+            $pdo->beginTransaction();
+            $sentAt = date('Y-m-d H:i:s');
             $save = $pdo->prepare('INSERT INTO wishlist_reminders (pair_id, last_sent_at) VALUES (?, ?)
                 ON DUPLICATE KEY UPDATE last_sent_at = VALUES(last_sent_at)');
-            $save->execute([$participant['pair_id'], date('Y-m-d H:i:s')]);
+            $save->execute([$participant['pair_id'], $sentAt]);
+            $history = $pdo->prepare('INSERT INTO reminder_message_history (pair_id, message_id, sent_at) VALUES (?, ?, ?)');
+            $history->execute([$participant['pair_id'], $message['id'], $sentAt]);
+            $pdo->commit();
             echo "Reminder sent for assignment {$participant['pair_id']}.\n";
         } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             $failed = true;
             error_log('Wishlist reminder failed for assignment ' . $participant['pair_id'] . ': ' . $e->getMessage());
         }

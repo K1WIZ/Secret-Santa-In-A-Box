@@ -115,6 +115,24 @@ to an assignment; replacing or deleting that assignment removes its conversation
 
 ### Wishlist reminders
 
+**Upgrading for playful reminder messages:** After migration 002, apply
+[003_reminder_messages.sql](db/migrations/003_reminder_messages.sql) to existing databases.
+New databases include the message tables and 30 seeded messages automatically.
+Rebuilding containers alone does not update an existing database volume.
+Back up the database before applying migrations.
+
+```bash
+docker compose exec -T db sh -c 'mariadb -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < db/migrations/003_reminder_messages.sql
+```
+
+Each successful reminder displays a randomly chosen playful message as a red H2
+above the red **Enter My Wishes** button in the festive HTML email. Messages do
+not repeat for that assignment until all 30 have been used, and consecutive
+reminders never reuse the same message, including across rotation cycles.
+Failed sends do not advance the rotation. Replacing an assignment resets its history.
+Assignment and resent assignment emails use a green **View Their Wishes** button
+and a red **Enter My Wishes** button, both with white text.
+
 Set **Wishlist Reminders → Remind every (days)** on the admin dashboard. The setting
 persists across years; `0` (the default) disables delivery. Accepts whole numbers from
 1 to 365 days when enabled. A wishlist is complete when it has at least one nonblank

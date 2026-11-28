@@ -303,9 +303,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'resend_email') {
         <div style="font-size:30px;font-weight:bold;color:#b30000;margin:10px 0 10px;">{$receiverName}</div>
         <p style="font-size:14px;color:#333;margin:15px 0 5px;font-weight:bold;">💰 Budget Limit: {$budget}</p>
         <p style="font-size:13px;color:#444;margin:10px 0;">✅ View <strong>{$receiverName}</strong>'s wish list:<br>
-          <a href="{$wishlistUrl}#recipient" style="color:#006600;font-weight:bold;">View Their Wishes</a></p>
+          <a href="{$wishlistUrl}#recipient" style="display:inline-block;background-color:#006600;color:#ffffff;font-weight:bold;text-decoration:none;border:1px solid #006600;border-radius:6px;padding:14px 22px;margin-top:10px;">View Their Wishes</a></p>
         <p style="font-size:13px;color:#444;margin:10px 0;">✏️ Enter or update <strong>your own</strong> wish list:<br>
-          <a href="{$wishlistUrl}#mine" style="color:#b30000;font-weight:bold;">Enter My Wishes</a></p>
+          <a href="{$wishlistUrl}#mine" style="display:inline-block;background-color:#b30000;color:#ffffff;font-weight:bold;text-decoration:none;border:1px solid #b30000;border-radius:6px;padding:14px 22px;margin-top:10px;">Enter My Wishes</a></p>
       </div>
       <img src="{$pixelUrl}" alt="" width="1" height="1" style="display:none;opacity:0;">
     </div>

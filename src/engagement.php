@@ -25,7 +25,26 @@ function reminderDays(PDO $pdo): int
     return $value === false ? 0 : (int)$value;
 }
 
-function engagementMail(array $config, array $participant, string $subject, string $text, string $anchor): void
+function nextReminderMessage(PDO $pdo, int $pairId): array
+{
+    // Least-used messages form a shuffled cycle. Exclude the last successful
+    // message as well, so a new cycle cannot start with an immediate repeat.
+    $stmt = $pdo->prepare('SELECT m.id, m.message
+        FROM reminder_messages m
+        LEFT JOIN reminder_message_history h ON h.message_id = m.id AND h.pair_id = ?
+        WHERE m.id <> COALESCE((SELECT message_id FROM reminder_message_history
+            WHERE pair_id = ? ORDER BY id DESC LIMIT 1), 0)
+        GROUP BY m.id, m.message
+        ORDER BY COUNT(h.id), RAND() LIMIT 1');
+    $stmt->execute([$pairId, $pairId]);
+    $message = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($message === false) {
+        throw new RuntimeException('No reminder message available; apply migration 003_reminder_messages.sql.');
+    }
+    return $message;
+}
+
+function engagementMail(array $config, array $participant, string $subject, string $text, string $anchor, ?string $reminderMessage = null): void
 {
     $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
     $smtp = $config['smtp'];
@@ -50,7 +69,10 @@ function engagementMail(array $config, array $participant, string $subject, stri
     $portalUrl = $escape($url);
     $isReminder = $anchor === '#mine';
     $heading = $isReminder ? '🎁 Share Your Christmas Wishes 🎁' : '💌 A Secret Santa Message 💌';
-    $button = $isReminder ? 'Add My Wishes' : 'Open My Conversation';
+    $button = $isReminder ? 'Enter My Wishes' : 'Open My Conversation';
+    $reminderHeading = $isReminder && $reminderMessage !== null
+        ? '<h2 style="font-size:22px;line-height:1.4;color:#b30000;margin:0 0 24px;">' . $escape($reminderMessage) . '</h2>'
+        : '';
     $mail->isHTML(true);
     $mail->Body = <<<HTML
 <!DOCTYPE html>
@@ -70,6 +92,7 @@ function engagementMail(array $config, array $participant, string $subject, stri
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#ffffff;border-radius:10px;">
             <tr><td align="center" style="padding:28px 20px;">
               <p style="font-size:16px;line-height:1.6;color:#333333;margin:0 0 24px;">{$message}</p>
+              {$reminderHeading}
               <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                 <tr><td align="center" bgcolor="#b30000" style="background:#b30000;border-radius:6px;">
                   <a href="{$portalUrl}" style="display:inline-block;border:1px solid #b30000;border-radius:6px;padding:14px 22px;font-size:16px;font-weight:bold;text-decoration:none;color:#ffffff;">{$button}</a>
@@ -87,6 +110,7 @@ function engagementMail(array $config, array $participant, string $subject, stri
 </body>
 </html>
 HTML;
-    $mail->AltBody = $text . "\n\nOpen your private portal: " . $url;
+    $mail->AltBody = $text . ($isReminder && $reminderMessage !== null ? "\n\n" . $reminderMessage : '')
+        . "\n\n{$button}: " . $url;
     $mail->send();
 }
