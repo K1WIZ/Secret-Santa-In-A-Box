@@ -165,20 +165,6 @@ Access the Admin Dashboard at:
 
 ---
 
-### Testing the engagement features
-
-Run the scheduling checks with `php tests/engagement_test.php`.
-For HTTP, permission, migration, and SMTP checks, use the disposable stack below.
-It publishes no ports and keeps its test database in memory:
-
-```bash
-docker compose -p santa-engagement-test -f tests/compose.yml up -d --build --wait
-docker compose -p santa-engagement-test -f tests/compose.yml exec -T app php /tests/engagement_integration.php
-docker compose -p santa-engagement-test -f tests/compose.yml down
-```
-
-The integration test clears only the isolated `santa_test` database and its MailHog inbox.
-
 ### ☕ Buy Me a Coffee
 If this project saved your holiday sanity or prevented at least one family meltdown…
 
