@@ -327,8 +327,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['csv_file'])) {
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Secret Santa - Import Participants</title>
 <style>
+    * {
+        box-sizing: border-box;
+    }
     body {
         font-family: Arial, Helvetica, sans-serif;
         background: radial-gradient(circle at top, #234 0, #020915 60%, #01030a 100%);
@@ -337,7 +341,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['csv_file'])) {
         padding: 0;
     }
     .container {
-        max-width: 900px;
+        width: calc(100% - 32px);
+        max-width: 950px;
         margin: 30px auto;
         background: rgba(10, 19, 40, 0.96);
         border-radius: 14px;
@@ -374,6 +379,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['csv_file'])) {
         font-size: 14px;
     }
     input[type="file"] {
+        width: 100%;
+        min-width: 0;
         margin-top: 6px;
         font-size: 14px;
     }
@@ -385,6 +392,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['csv_file'])) {
         border: none;
         color: #202020;
         padding: 8px 16px;
+        min-height: 44px;
+        line-height: 1.4;
+        text-align: center;
         border-radius: 6px;
         cursor: pointer;
         font-size: 14px;
@@ -400,6 +410,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['csv_file'])) {
         margin-bottom: 20px;
     }
     .note {
+        overflow-wrap: anywhere;
         font-size: 12px;
         color: #f0f0f0;
         margin-top: 8px;
@@ -414,6 +425,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['csv_file'])) {
         border-collapse: collapse;
         margin-top: 15px;
         font-size: 13px;
+    }
+    .table-scroll {
+        max-width: 100%;
+        overflow-x: auto;
+        margin-top: 15px;
+    }
+    .table-scroll table {
+        min-width: 600px;
+        margin-top: 0;
+    }
+    td {
+        overflow-wrap: anywhere;
     }
     th, td {
         padding: 6px 8px;
@@ -437,6 +460,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['csv_file'])) {
     .status-error {
         color: #ffb2b2;
         font-weight: bold;
+    }
+    @media (max-width: 600px) {
+        .container {
+            width: calc(100% - 20px);
+            margin: 10px auto;
+            padding: 18px 12px;
+        }
+        h1 {
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        .subtitle {
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .panel {
+            padding: 10px;
+        }
+        .panel-inner {
+            padding: 12px;
+        }
+        .page-actions {
+            flex-direction: column;
+        }
+        .page-actions .button {
+            margin-top: 0;
+        }
+        button, .button {
+            width: 100%;
+            font-size: 16px;
+        }
+        input[type="file"] {
+            font-size: 16px;
+        }
     }
 </style>
 </head>
@@ -481,6 +538,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['csv_file'])) {
                     Inserted: <?php echo (int)$summary['inserted']; ?>,
                     Skipped: <?php echo (int)$summary['skipped']; ?>
                 </div>
+                <div class="table-scroll" role="region" aria-label="Import results" tabindex="0">
                 <table>
                     <thead>
                         <tr>
@@ -508,6 +566,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['csv_file'])) {
                     <?php endforeach; ?>
                     </tbody>
                 </table>
+                </div>
             </div>
         </div>
     <?php endif; ?>
