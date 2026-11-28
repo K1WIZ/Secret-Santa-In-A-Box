@@ -138,10 +138,10 @@ persists across years; `0` (the default) disables delivery. Accepts whole number
 1 to 365 days when enabled. A wishlist is complete when it has at least one nonblank
 item, matching the dashboard's “Wishlist Filled?” indicator.
 
-Add this **separate daily cron job** on the host (in addition to the drawing job):
+Add this **separate daily cron job** on the host (in addition to the drawing job), it will enable reminders limited to the holiday season:
 
 ```cron
-0 12 * * * /usr/bin/docker exec secretsanta_app php /var/www/html/wishlist_reminders.php
+0 12 * 11,12 * [ "$(date +\%m\%d)" -ge "$((1123 + (5 - $(date -d 'Nov 23' +\%u) + 7) \% 7))" ] && [ "$(date +\%m\%d)" -le 1225 ] && /usr/bin/docker exec secretsanta_app php /var/www/html/wishlist_reminders.php
 ```
 
 The command only reminds IN recipients with an assignment for the current year in
