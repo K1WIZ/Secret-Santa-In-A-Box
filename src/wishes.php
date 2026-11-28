@@ -8,6 +8,10 @@
 
 require __DIR__ . '/vendor/autoload.php';
 $config = require __DIR__ . '/config.php';
+require __DIR__ . '/engagement.php';
+date_default_timezone_set($config['app']['timezone']);
+header('Referrer-Policy: no-referrer');
+header('Cache-Control: no-store');
 
 session_start();
 if (empty($_SESSION['csrf_token'])) {
@@ -104,7 +108,7 @@ $savedMessage = null;
 // -------------------------------------------
 // Handle wishlist form submission
 // -------------------------------------------
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? 'save_wishes') === 'save_wishes') {
     $w1 = mb_substr(trim($_POST['wish_item1'] ?? ''), 0, 255);
     $w2 = mb_substr(trim($_POST['wish_item2'] ?? ''), 0, 255);
     $w3 = mb_substr(trim($_POST['wish_item3'] ?? ''), 0, 255);
@@ -264,6 +268,8 @@ if ($pair) {
 $myName  = $me['first_name'] . ' ' . $me['last_name'];
 $recName = $recipient ? ($recipient['first_name'] . ' ' . $recipient['last_name']) : null;
 
+require __DIR__ . '/questions_handler.php';
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -346,7 +352,7 @@ $recName = $recipient ? ($recipient['first_name'] . ' ' . $recipient['last_name'
         margin: 16px 0 6px;
         font-size: 16px;
     }
-    input[type="text"] {
+    textarea, input[type="text"] {
         width: 100%;
         min-height: 48px;
         padding: 10px 12px;
@@ -490,6 +496,8 @@ $recName = $recipient ? ($recipient['first_name'] . ' ' . $recipient['last_name'
             </form>
         </div>
     </div>
+
+    <?php require __DIR__ . '/questions_view.php'; ?>
 
     <div class="small-note">
         Your wish list is only visible to your Secret Santa (and the admin, who is pretending not to peek).
