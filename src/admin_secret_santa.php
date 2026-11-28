@@ -136,16 +136,12 @@ function createMailer(array $smtpConfig): PHPMailer
 // ------------------------
 $stmt = $pdo->query("
     SELECT
-        id, first_name, last_name, email, family_unit,
+        id, first_name, last_name, email, family_unit, is_active,
         wish_item1, wish_item2, wish_item3, wish_key
     FROM participants
     ORDER BY id ASC
 ");
 $participants = $stmt->fetchAll();
-
-if (count($participants) < 2) {
-    $error = 'Not enough participants in the database.';
-}
 
 // ------------------------
 // Handle form submit
@@ -178,6 +174,30 @@ function h($str) {
     return htmlspecialchars((string)$str, ENT_QUOTES, 'UTF-8');
 }
 
+// Status applies to future drawings and remains set until explicitly changed.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'set_participation') {
+    $participantId = filter_var($_POST['participant_id'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $status = $_POST['is_active'] ?? '';
+    if ($participantId === false || !in_array($status, ['0', '1'], true)) {
+        $error = 'Invalid participant or participation status.';
+    } else {
+        try {
+            $update = $pdo->prepare('UPDATE participants SET is_active = :status WHERE id = :id');
+            $update->execute([':status' => (int)$status, ':id' => $participantId]);
+            foreach ($participants as &$participant) {
+                if ((int)$participant['id'] === $participantId) {
+                    $participant['is_active'] = (int)$status;
+                }
+            }
+            unset($participant);
+            $debugMessage = 'Participation status saved. Existing assignments are unchanged.';
+        } catch (PDOException $e) {
+            error_log('Failed to update participation status: ' . $e->getMessage());
+            $error = 'Failed to save participation status. Please try again.';
+        }
+    }
+}
+
 // ------------------------
 // ACTION: Add participant
 // ------------------------
@@ -208,7 +228,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'add_participant') {
             $debugMessage = 'Participant added successfully.';
 
             // Refresh participants list
-            $stmt = $pdo->query("SELECT id, first_name, last_name, email, family_unit, wish_item1, wish_item2, wish_item3, wish_key FROM participants ORDER BY id ASC");
+            $stmt = $pdo->query("SELECT id, first_name, last_name, email, family_unit, is_active, wish_item1, wish_item2, wish_item3, wish_key FROM participants ORDER BY id ASC");
             $participants = $stmt->fetchAll();
         } catch (PDOException $e) {
             $error = 'Failed to add participant: ' . h($e->getMessage());
@@ -324,7 +344,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'delete_participant') {
             $debugMessage = 'Participant and their associated data deleted.';
 
             // Refresh participants list
-            $stmt = $pdo->query("SELECT id, first_name, last_name, email, family_unit, wish_item1, wish_item2, wish_item3, wish_key FROM participants ORDER BY id ASC");
+            $stmt = $pdo->query("SELECT id, first_name, last_name, email, family_unit, is_active, wish_item1, wish_item2, wish_item3, wish_key FROM participants ORDER BY id ASC");
             $participants = $stmt->fetchAll();
         } catch (PDOException $e) {
             $pdo->rollBack();
@@ -400,10 +420,13 @@ HTML;
 // ------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'generate' && empty($error)) {
 
-    // Build giver/receiver arrays
-    $givers    = $participants;
+    // Only IN participants may give or receive in a new drawing.
+    $drawingParticipants = array_values(array_filter($participants, static function (array $participant): bool {
+        return (int)$participant['is_active'] === 1;
+    }));
+    $givers    = $drawingParticipants;
     $receivers = [];
-    foreach ($participants as $p) {
+    foreach ($drawingParticipants as $p) {
         $receivers[] = $p;
     }
 
@@ -420,12 +443,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'generate' && empty($er
     }
 
     $resultPairs = []; // giver_id => receiver participant
-    $success = assignPairsRecursive($givers, $receivers, $lastYearMap, $resultPairs);
+    $success = count($drawingParticipants) >= 2
+        && assignPairsRecursive($givers, $receivers, $lastYearMap, $resultPairs);
 
     if ($success) {
         // Build display-friendly structure
         $generatedPairs = [];
-        foreach ($participants as $giver) {
+        foreach ($drawingParticipants as $giver) {
             $giverId  = $giver['id'];
             $receiver = $resultPairs[$giverId];
             $generatedPairs[] = [
@@ -473,7 +497,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'generate' && empty($er
                 . 'No DB writes or emails were performed.';
         }
     } else {
-        $error = 'Failed to find a valid pairing with the current constraints. '
+        $error = count($drawingParticipants) < 2 ? 'At least two participants must be IN to generate a drawing.'
+            : 'Failed to find a valid pairing with the current constraints. '
                . 'Try relaxing the "avoid last year" option or double-check family units.';
     }
 }
@@ -791,6 +816,7 @@ try {
 
     <!-- Wishes & open stats table -->
     <h2>All Participants, Wish Lists & Open Stats (Year <?php echo h($year); ?>)</h2>
+    <p>Only IN participants are included in new drawings. Status is remembered across years until changed; existing assignments are unchanged.</p>
     <table>
         <thead>
             <tr>
@@ -798,6 +824,7 @@ try {
                 <th>Name</th>
                 <th>Email</th>
                 <th>Family Unit</th>
+                <th>Participation</th>
                 <th>Wishlist Filled?</th>
                 <th>First Open</th>
                 <th>Last Open</th>
@@ -818,6 +845,17 @@ try {
                 <td><?php echo h($p['first_name'] . ' ' . $p['last_name']); ?></td>
                 <td><?php echo h($p['email']); ?></td>
                 <td><?php echo h($p['family_unit']); ?></td>
+                <td style="white-space:nowrap;">
+                    <form method="post" style="padding:0;background:none;margin:0;display:inline;">
+                        <input type="hidden" name="csrf_token" value="<?php echo h($_SESSION['csrf_token']); ?>">
+                        <input type="hidden" name="action" value="set_participation">
+                        <input type="hidden" name="participant_id" value="<?php echo h($p['id']); ?>">
+                        <input type="hidden" name="year" value="<?php echo h($year); ?>">
+                        <button type="submit" name="is_active" value="1" aria-label="Mark <?php echo h($p['first_name']); ?> IN" <?php echo (int)$p['is_active'] === 1 ? 'disabled aria-pressed="true"' : 'aria-pressed="false"'; ?> style="background:#006600;padding:4px 8px;margin:0;">IN</button>
+                        <button type="submit" name="is_active" value="0" aria-label="Mark <?php echo h($p['first_name']); ?> OUT" <?php echo (int)$p['is_active'] === 0 ? 'disabled aria-pressed="true"' : 'aria-pressed="false"'; ?> style="background:#b30000;padding:4px 8px;margin:0;">OUT</button>
+                        <strong><?php echo (int)$p['is_active'] === 1 ? 'IN' : 'OUT'; ?></strong>
+                    </form>
+                </td>
                 <td>
                     <?php if ($p['wish_item1'] || $p['wish_item2'] || $p['wish_item3']): ?>
                         <span class="badge badge-ok">Yes</span>

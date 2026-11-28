@@ -269,16 +269,22 @@ $recName = $recipient ? ($recipient['first_name'] . ' ' . $recipient['last_name'
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Secret Santa Wishes</title>
 <style>
+    *, *::before, *::after {
+        box-sizing: border-box;
+    }
     body {
         font-family: Arial, Helvetica, sans-serif;
         background: radial-gradient(circle at top, #234 0, #020915 60%, #01030a 100%);
         color: #f5f5f5;
         margin: 0;
         padding: 0;
+        line-height: 1.5;
     }
     .container {
+        width: calc(100% - 32px);
         max-width: 900px;
         margin: 30px auto;
         background: rgba(10, 19, 40, 0.95);
@@ -286,6 +292,7 @@ $recName = $recipient ? ($recipient['first_name'] . ' ' . $recipient['last_name'
         padding: 20px 25px 30px;
         box-shadow: 0 0 20px rgba(0,0,0,0.7);
         border: 1px solid rgba(255,255,255,0.05);
+        overflow-wrap: anywhere;
     }
     h1 {
         text-align: center;
@@ -293,6 +300,8 @@ $recName = $recipient ? ($recipient['first_name'] . ' ' . $recipient['last_name'
         margin-bottom: 5px;
         color: #ffd700;
         text-shadow: 0 0 8px rgba(255,215,0,0.5);
+        font-size: clamp(1.5rem, 5vw, 2rem);
+        line-height: 1.25;
     }
     .subtitle {
         text-align: center;
@@ -325,24 +334,26 @@ $recName = $recipient ? ($recipient['first_name'] . ' ' . $recipient['last_name'
         margin: 5px 0 0;
     }
     li {
-        margin: 3px 0;
+        margin: 8px 0;
     }
     .empty-note {
-        font-size: 13px;
+        font-size: 14px;
         color: #ffefef;
         font-style: italic;
     }
     label {
         display: block;
-        margin: 8px 0 4px;
-        font-size: 14px;
+        margin: 16px 0 6px;
+        font-size: 16px;
     }
     input[type="text"] {
         width: 100%;
-        padding: 6px 8px;
+        min-height: 48px;
+        padding: 10px 12px;
         border-radius: 4px;
         border: 1px solid #ddd;
-        font-size: 14px;
+        font: inherit;
+        font-size: 16px;
     }
     input[type="text"]:focus {
         outline: none;
@@ -350,22 +361,27 @@ $recName = $recipient ? ($recipient['first_name'] . ' ' . $recipient['last_name'
         box-shadow: 0 0 4px rgba(255,215,0,0.6);
     }
     button {
-        margin-top: 12px;
+        margin-top: 20px;
         background: linear-gradient(135deg, #ffd700, #ff6600);
         border: none;
         color: #202020;
-        padding: 8px 16px;
+        min-height: 48px;
+        padding: 12px 20px;
         border-radius: 6px;
         cursor: pointer;
-        font-size: 14px;
+        font-size: 16px;
         font-weight: bold;
     }
     button:hover {
         opacity: 0.92;
     }
+    button:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 3px;
+    }
     .saved-msg {
         margin-top: 8px;
-        font-size: 13px;
+        font-size: 14px;
         color: #c8ffd5;
     }
     .name-tag {
@@ -377,10 +393,35 @@ $recName = $recipient ? ($recipient['first_name'] . ' ' . $recipient['last_name'
         top: -80px;
     }
     .small-note {
-        font-size: 11px;
+        font-size: 13px;
         color: #cbd5ff;
         margin-top: 12px;
         text-align: center;
+    }
+    @media (max-width: 600px) {
+        .container {
+            width: calc(100% - 24px);
+            margin: 12px auto;
+            padding: 20px 12px;
+        }
+        .subtitle {
+            margin-bottom: 16px;
+            text-align: left;
+        }
+        .section {
+            margin-top: 16px;
+            padding: 8px;
+        }
+        .section-inner {
+            padding: 14px 12px 18px;
+        }
+        h2 {
+            font-size: 19px;
+            line-height: 1.3;
+        }
+        button {
+            width: 100%;
+        }
     }
 </style>
 </head>
@@ -444,7 +485,7 @@ $recName = $recipient ? ($recipient['first_name'] . ' ' . $recipient['last_name'
                 <button type="submit">Save My Wishes</button>
 
                 <?php if (!empty($savedMessage)): ?>
-                    <div class="saved-msg"><?php echo h($savedMessage); ?></div>
+                    <div class="saved-msg" role="status"><?php echo h($savedMessage); ?></div>
                 <?php endif; ?>
             </form>
         </div>

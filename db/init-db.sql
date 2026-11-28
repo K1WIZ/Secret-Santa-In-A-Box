@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS participants (
     last_name  VARCHAR(100) NOT NULL,
     email      VARCHAR(255) NOT NULL,
     family_unit INT NOT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
 
     wish_item1 VARCHAR(255) NULL,
     wish_item2 VARCHAR(255) NULL,
