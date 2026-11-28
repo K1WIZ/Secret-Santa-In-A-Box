@@ -67,6 +67,24 @@ function h($s) {
     return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 }
 
+// Export the same columns accepted by the importer.
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['action'] ?? '') === 'export') {
+    $participants = $pdo->query(
+        'SELECT first_name, last_name, email, family_unit FROM participants ORDER BY last_name, first_name, email'
+    );
+    header('Content-Type: text/csv; charset=UTF-8');
+    header('Content-Disposition: attachment; filename="participants.csv"');
+    header('Cache-Control: no-store');
+
+    $output = fopen('php://output', 'w');
+    fputcsv($output, ['first_name', 'last_name', 'email', 'family_unit'], ',', '"', '');
+    while ($participant = $participants->fetch()) {
+        fputcsv($output, array_values($participant), ',', '"', '');
+    }
+    fclose($output);
+    exit;
+}
+
 // ---------------------------------------------------------
 // Handle upload + import
 // ---------------------------------------------------------
@@ -359,7 +377,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['csv_file'])) {
         margin-top: 6px;
         font-size: 14px;
     }
-    button {
+    button, .button {
+        display: inline-block;
+        text-decoration: none;
         margin-top: 12px;
         background: linear-gradient(135deg, #ffd700, #ff6600);
         border: none;
@@ -370,8 +390,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['csv_file'])) {
         font-size: 14px;
         font-weight: bold;
     }
-    button:hover {
+    button:hover, .button:hover {
         opacity: 0.92;
+    }
+    .page-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 20px;
     }
     .note {
         font-size: 12px;
@@ -420,6 +446,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['csv_file'])) {
     <div class="subtitle">
         Upload a CSV of your elves, and we'll tuck them neatly into the database.
     </div>
+
+    <nav class="page-actions" aria-label="Participant actions">
+        <a class="button" href="import_users.php?<?php echo h(http_build_query(['key' => $providedKey, 'action' => 'export'])); ?>">Export Users (CSV)</a>
+        <a class="button" href="admin_secret_santa.php?<?php echo h(http_build_query(['key' => $providedKey])); ?>">Back to Admin Dashboard</a>
+    </nav>
 
     <div class="panel">
         <div class="panel-inner">
