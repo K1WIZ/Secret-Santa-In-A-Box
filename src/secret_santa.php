@@ -354,14 +354,14 @@ function buildRecipientEmailHtml(array $giver, array $receiver, int $year, strin
         <p style="font-size:13px;color:#444;margin:10px 0;">
           ✅ View <strong>{$receiverName}</strong>'s wish list:
           <br>
-          <a href="{$viewRecipientUrl}" style="color:#006600;font-weight:bold;">
+          <a href="{$viewRecipientUrl}" style="display:inline-block;background-color:#006600;color:#ffffff;font-weight:bold;text-decoration:none;border:1px solid #006600;border-radius:6px;padding:14px 22px;margin-top:10px;">
             View Their Wishes
           </a>
         </p>
         <p style="font-size:13px;color:#444;margin:10px 0;">
           ✏️ Enter or update <strong>your own</strong> wish list (up to 3 items):
           <br>
-          <a href="{$editOwnUrl}" style="color:#b30000;font-weight:bold;">
+          <a href="{$editOwnUrl}" style="display:inline-block;background-color:#b30000;color:#ffffff;font-weight:bold;text-decoration:none;border:1px solid #b30000;border-radius:6px;padding:14px 22px;margin-top:10px;">
             Enter My Wishes
           </a>
         </p>
