@@ -34,6 +34,7 @@ In other words:
 - 🧪 **Admin Dashboard**:
   - Test and commit pairings.
   - **Manual Participant Management**: Add or delete individual participants.
+  - **IN/OUT Participation**: Include or exclude participants before a drawing without deleting them. Only IN participants give or receive in manual and automated drawings. Everyone defaults to IN, and the setting is remembered across years until changed.
   - **Resend Emails**: Resend assignment notifications to individual participants.
   - **Wishlist Status**: Track who has (and hasn't) filled out their wishlist.
   - **Security**: Hardened with CSRF protection and robust input validation.
@@ -89,10 +90,22 @@ Add a cron job to your host to trigger the drawing:
 
 ## 🧪 Admin & Testing
 
+**Upgrading an existing database for IN/OUT participation:** Back up your database,
+then apply [001_participant_status.sql](db/migrations/001_participant_status.sql)
+once before using the updated application. For the default Compose setup:
+
+```bash
+docker compose exec -T db sh -c 'mariadb -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < db/migrations/001_participant_status.sql
+```
+
+New databases receive this column automatically from the initialization script.
+Rebuilding containers alone does not update an existing database volume.
+
 Access the Admin Dashboard at:
 `http://yourdomain:8080/admin_secret_santa.php?key=your_admin_key`
 
 **Tools available:**
+- **IN/OUT participation**: Mark participants IN or OUT on the dashboard. Only IN participants give or receive in new drawings, including automated drawings. Everyone starts IN. The setting persists across restarts and years until changed; changing it does not modify existing assignments or delete participant history.
 - **Generate Pairings**: Test the algorithm or commit final pairings to the DB.
 - **Manage Participants**: Add new elves or remove existing ones.
 - **Resend Notifications**: Use this if someone loses their original assignment email.

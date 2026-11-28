@@ -110,6 +110,7 @@ $stmt = $pdo->query("
         id, first_name, last_name, email, family_unit,
         wish_item1, wish_item2, wish_item3, wish_key
     FROM participants
+    WHERE is_active = 1
     ORDER BY id ASC
 ");
 $participants = $stmt->fetchAll();
