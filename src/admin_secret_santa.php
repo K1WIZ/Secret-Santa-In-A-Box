@@ -545,6 +545,10 @@ try {
 <head>
 <meta charset="UTF-8">
 <title>Secret Santa Admin</title>
+<script>
+    // Navigate with GET so refreshing a POST response never repeats an admin action.
+    window.setTimeout(() => window.location.replace(window.location.href), 5 * 60 * 1000);
+</script>
 <style>
     body {
         font-family: Arial, Helvetica, sans-serif;

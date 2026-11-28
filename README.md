@@ -92,6 +92,11 @@ Add a cron job to your host to trigger the drawing:
 
 ## 🧪 Admin & Testing
 
+The admin dashboard automatically refreshes every five minutes to update participant
+and email-open statistics. Refreshing preserves the current URL (including the admin
+key) and uses a GET request so previous form actions are not resubmitted. Unsaved
+form entries are cleared by the refresh.
+
 **Upgrading an existing database for IN/OUT participation:** Back up your database,
 then apply [001_participant_status.sql](db/migrations/001_participant_status.sql)
 once before using the updated application. For the default Compose setup:
