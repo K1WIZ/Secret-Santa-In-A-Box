@@ -108,6 +108,7 @@ Access the Admin Dashboard at:
 - **IN/OUT participation**: Mark participants IN or OUT on the dashboard. Only IN participants give or receive in new drawings, including automated drawings. Everyone starts IN. The setting persists across restarts and years until changed; changing it does not modify existing assignments or delete participant history.
 - **Generate Pairings**: Test the algorithm or commit final pairings to the DB.
 - **Manage Participants**: Add new elves or remove existing ones.
+- **Export Participants**: Click "Export Users (CSV)" on the CSV Import page to download all participants with the import-compatible columns `first_name,last_name,email,family_unit`.
 - **Resend Notifications**: Use this if someone loses their original assignment email.
 - **Wishlist Status**: Monitor progress and see which elves still need to set their wishes.
 - **Force Run**: Test the full automation at any time with the `-force` flag:
