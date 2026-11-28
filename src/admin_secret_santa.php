@@ -7,6 +7,8 @@
 
 require __DIR__ . '/vendor/autoload.php'; // PHPMailer via Composer
 $config = require __DIR__ . '/config.php';
+require __DIR__ . '/engagement.php';
+date_default_timezone_set($config['app']['timezone']);
 
 session_start();
 if (empty($_SESSION['csrf_token'])) {
@@ -173,6 +175,20 @@ $testEmail        = $_POST['test_email'] ?? $defaultTestEmail;
 function h($str) {
     return htmlspecialchars((string)$str, ENT_QUOTES, 'UTF-8');
 }
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'save_reminders') {
+    $days = filter_var($_POST['reminder_days'] ?? '', FILTER_VALIDATE_INT,
+        ['options' => ['min_range' => 0, 'max_range' => 365]]);
+    if ($days === false) {
+        $error = 'Reminder period must be a whole number from 0 to 365 days.';
+    } else {
+        $save = $pdo->prepare("INSERT INTO app_settings (name, value) VALUES ('wishlist_reminder_days', ?)
+            ON DUPLICATE KEY UPDATE value = VALUES(value)");
+        $save->execute([(string)$days]);
+        $debugMessage = $days === 0 ? 'Wishlist reminders disabled.' : 'Wishlist reminder period saved.';
+    }
+}
+$reminderDays = reminderDays($pdo);
 
 // Status applies to future drawings and remains set until explicitly changed.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'set_participation') {
@@ -692,6 +708,18 @@ try {
     <?php elseif (!empty($debugMessage)): ?>
         <div class="msg ok"><?php echo $debugMessage; ?></div>
     <?php endif; ?>
+
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="<?php echo h($_SESSION['csrf_token']); ?>">
+        <input type="hidden" name="year" value="<?php echo h($year); ?>">
+        <div class="section-title">Wishlist Reminders</div>
+        <label for="reminder_days">Remind every (days):</label>
+        <input type="number" id="reminder_days" name="reminder_days" min="0" max="365" required value="<?php echo h($reminderDays); ?>">
+        <button type="submit" name="action" value="save_reminders">Save Reminder Period</button>
+        <p class="small-note">0 disables reminders. Add at least one wishlist item to stop reminders.
+            Reminders go to IN recipients assigned for the current year, starting this many days after the draw.
+            Run the daily reminder command described in the README to enable delivery.</p>
+    </form>
 
     <form method="post">
         <input type="hidden" name="csrf_token" value="<?php echo $_SESSION['csrf_token']; ?>">

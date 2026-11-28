@@ -29,6 +29,8 @@ In other words:
 - 💌 **Festive Emails**: Sends individual, Christmas-themed HTML emails.
 - ✨ **Wish Lists**: Participants can view their recipient's wishes and set their own.
 - 🔔 **Real-time Notifications**: Notifies givers when their recipient updates their wishlist.
+- 📅 **Wishlist Reminders**: Admin-configurable reminders every N days until a recipient adds at least one wish.
+- 💬 **Anonymous Questions**: Givers can ask their assigned recipient questions and receive replies through their private wishlist portals, with email notifications.
 - 👾 **Email Tracking**: Track when participants open their assignment emails.
 - 🔒 **Smart Constraints**: Prevents same-family matchups and repeat pairings from last year.
 - 🧪 **Admin Dashboard**:
@@ -100,6 +102,51 @@ docker compose exec -T db sh -c 'mariadb -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$M
 
 New databases receive this column automatically from the initialization script.
 Rebuilding containers alone does not update an existing database volume.
+
+**Upgrading for reminders and anonymous questions:** Back up your database and apply
+[002_engagement.sql](db/migrations/002_engagement.sql) once before using the updated app:
+
+```bash
+docker compose exec -T db sh -c 'mariadb -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < db/migrations/002_engagement.sql
+```
+
+New databases include these tables automatically. Questions and reminder history belong
+to an assignment; replacing or deleting that assignment removes its conversations and reminder history.
+
+### Wishlist reminders
+
+Set **Wishlist Reminders → Remind every (days)** on the admin dashboard. The setting
+persists across years; `0` (the default) disables delivery. Accepts whole numbers from
+1 to 365 days when enabled. A wishlist is complete when it has at least one nonblank
+item, matching the dashboard's “Wishlist Filled?” indicator.
+
+Add this **separate daily cron job** on the host (in addition to the drawing job):
+
+```cron
+0 12 * * * /usr/bin/docker exec secretsanta_app php /var/www/html/wishlist_reminders.php
+```
+
+The command only reminds IN recipients with an assignment for the current year in
+`APP_TZ`. The first reminder is due N days after assignment creation; subsequent
+reminders are due N days after the last successful send. Daily scheduling means
+delivery occurs on the first daily run after the interval elapses. Completed
+wishlists are skipped automatically; clearing a wishlist makes it eligible again.
+Failed sends are logged and retried on the next run. Concurrent runs are guarded by
+a database lock. This command never draws names or sends assignment emails.
+
+### Anonymous questions
+
+Open the private wishlist link from an assignment email and use **Anonymous Questions**
+to ask your assigned recipient a question (up to 2,000 characters). Recipients see
+“From your Secret Santa” and can reply once to each question. Ask another question
+to follow up; new questions are limited to one per minute per assignment.
+
+Both participants receive email notifications linking to their own private portal.
+Conversation text is stored in the portal, and giver names and private links are
+never shared with recipients. Participants should avoid identifying details in
+their messages. Conversations are available only for current-year assignments;
+database administrators can access stored messages. If notification delivery fails,
+the saved message remains available in the portal.
 
 Access the Admin Dashboard at:
 `http://yourdomain:8080/admin_secret_santa.php?key=your_admin_key`
